@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Uploaded documents and the ChromaDB store persist on the host,
+      # surviving container rebuilds/restarts.
+      - ./data:/app/data
+    restart: unless-stopped

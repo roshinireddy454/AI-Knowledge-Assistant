@@ -1,0 +1,379 @@
+<title>Knowledge Assistant Blueprint</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root{
+    --bg:#EEF0EC;
+    --surface:#FFFFFF;
+    --surface-2:#E3E7E0;
+    --ink:#1B1F1D;
+    --muted:#5C665F;
+    --line:#D3D9D2;
+    --accent-flow:#1F6F5C;
+    --accent-flow-soft:#E4F0EC;
+    --accent-decision:#B5511A;
+    --accent-decision-soft:#F7E7DB;
+    --shared:#3A4A52;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#14181A;
+      --surface:#1B2124;
+      --surface-2:#212927;
+      --ink:#E9EDE9;
+      --muted:#9AA79E;
+      --line:#2B3336;
+      --accent-flow:#4FBFA0;
+      --accent-flow-soft:#1E2E2A;
+      --accent-decision:#E08A4E;
+      --accent-decision-soft:#33241A;
+      --shared:#8CA0A8;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#14181A;
+    --surface:#1B2124;
+    --surface-2:#212927;
+    --ink:#E9EDE9;
+    --muted:#9AA79E;
+    --line:#2B3336;
+    --accent-flow:#4FBFA0;
+    --accent-flow-soft:#1E2E2A;
+    --accent-decision:#E08A4E;
+    --accent-decision-soft:#33241A;
+    --shared:#8CA0A8;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    margin:0;
+  }
+  .page{
+    max-width:1080px;
+    margin:0 auto;
+    padding:56px 24px 80px;
+    display:flex;
+    flex-direction:column;
+    gap:48px;
+  }
+  header{
+    max-width:640px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0;
+  }
+  h1{
+    font-size:clamp(28px,4vw,38px);
+    line-height:1.1;
+    margin:0;
+    font-weight:700;
+    text-wrap:balance;
+  }
+  .lede{
+    font-size:16px;
+    line-height:1.55;
+    color:var(--muted);
+    margin:0;
+  }
+
+  .legend{
+    display:flex;
+    gap:24px;
+    flex-wrap:wrap;
+    align-items:center;
+    padding:12px 18px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:6px;
+    width:fit-content;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .legend-item{display:flex; align-items:center; gap:8px;}
+  .swatch{width:12px; height:12px; border-radius:2px; display:inline-block;}
+  .swatch-flow{background:var(--accent-flow);}
+  .swatch-decision{background:var(--accent-decision);}
+
+  figure.diagram{
+    margin:0;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .diagram-head{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .diagram-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--accent-flow);
+    font-weight:600;
+  }
+  .diagram-title{
+    font-size:20px;
+    font-weight:700;
+    margin:0;
+  }
+  .svg-frame{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px;
+    overflow-x:auto;
+  }
+  .svg-frame svg{
+    display:block;
+    height:auto;
+  }
+  figcaption{
+    font-size:14.5px;
+    line-height:1.6;
+    color:var(--muted);
+    max-width:680px;
+  }
+  figcaption strong{color:var(--ink);}
+
+  footer{
+    border-top:1px solid var(--line);
+    padding-top:20px;
+    font-size:13px;
+    color:var(--muted);
+    font-family:'IBM Plex Mono', monospace;
+  }
+</style>
+
+<div class="page">
+
+  <header>
+    <p class="eyebrow">AI Knowledge Assistant — RAG + Agentic AI</p>
+    <h1>System Blueprint</h1>
+    <p class="lede">Two reference diagrams from the Phase 1 design: how the backend's layers fit together, and how one question travels from the user to a cited answer.</p>
+  </header>
+
+  <div class="legend">
+    <span class="legend-item"><span class="swatch swatch-flow"></span>data / retrieval flow</span>
+    <span class="legend-item"><span class="swatch swatch-decision"></span>decision · branch · untrusted input</span>
+  </div>
+
+  <!-- ============ DIAGRAM 1 : SYSTEM ARCHITECTURE ============ -->
+  <figure class="diagram">
+    <div class="diagram-head">
+      <span class="diagram-num">01</span>
+      <h2 class="diagram-title">System architecture</h2>
+    </div>
+    <div class="svg-frame">
+      <svg viewBox="0 0 940 820" role="img" style="color:var(--ink); min-width:720px; max-width:100%;"
+           aria-label="A request flows from the User through FastAPI and the Service Layer, then forks into two orchestration lanes — Normal RAG and Agentic RAG — which both depend on a shared ChromaDB vector store and LLM provider before returning a structured JSON response.">
+        <defs>
+          <marker id="arrow1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- User -->
+        <rect x="370" y="16" width="200" height="46" rx="4" fill="var(--surface)" stroke="currentColor"/>
+        <text x="470" y="44" text-anchor="middle" font-family="IBM Plex Sans" font-size="14" font-weight="600" fill="currentColor">User</text>
+        <line x1="470" y1="62" x2="470" y2="94" stroke="currentColor" marker-end="url(#arrow1)"/>
+
+        <!-- FastAPI -->
+        <rect x="190" y="96" width="560" height="68" rx="4" fill="var(--surface)" stroke="currentColor"/>
+        <text x="470" y="124" text-anchor="middle" font-family="IBM Plex Sans" font-size="14" font-weight="700" fill="currentColor">FastAPI REST API</text>
+        <text x="470" y="146" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="var(--muted)">/documents · /chat · /agent/chat · /health</text>
+        <line x1="470" y1="164" x2="470" y2="196" stroke="currentColor" marker-end="url(#arrow1)"/>
+
+        <!-- Service Layer -->
+        <rect x="150" y="198" width="640" height="68" rx="4" fill="var(--surface)" stroke="currentColor"/>
+        <text x="470" y="226" text-anchor="middle" font-family="IBM Plex Sans" font-size="14" font-weight="700" fill="currentColor">Service Layer</text>
+        <text x="470" y="248" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="var(--muted)">document · ingestion · retrieval · chat · memory</text>
+
+        <!-- fork bus -->
+        <line x1="470" y1="266" x2="470" y2="286" stroke="currentColor"/>
+        <line x1="240" y1="286" x2="700" y2="286" stroke="currentColor"/>
+        <line x1="240" y1="286" x2="240" y2="304" stroke="currentColor" marker-end="url(#arrow1)"/>
+        <line x1="700" y1="286" x2="700" y2="304" stroke="currentColor" marker-end="url(#arrow1)"/>
+
+        <!-- LEFT LANE : NORMAL RAG -->
+        <rect x="40" y="306" width="400" height="40" rx="4" fill="var(--accent-flow-soft)" stroke="var(--accent-flow)"/>
+        <text x="240" y="331" text-anchor="middle" font-family="IBM Plex Mono" font-size="12.5" font-weight="600" letter-spacing="0.06em" fill="var(--accent-flow)">NORMAL RAG</text>
+
+        <line x1="240" y1="346" x2="240" y2="364" stroke="var(--accent-flow)" marker-end="url(#arrow1)"/>
+        <rect x="40" y="366" width="400" height="50" rx="4" fill="var(--surface)" stroke="var(--accent-flow)"/>
+        <text x="240" y="386" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Retriever</text>
+        <text x="240" y="403" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">embed question → similarity search</text>
+
+        <line x1="240" y1="416" x2="240" y2="434" stroke="var(--accent-flow)" marker-end="url(#arrow1)"/>
+        <rect x="40" y="436" width="400" height="56" rx="4" fill="var(--surface)" stroke="var(--accent-flow)"/>
+        <text x="240" y="458" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Assemble Context</text>
+        <text x="240" y="476" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">system + history + question + chunks</text>
+
+        <line x1="240" y1="492" x2="240" y2="510" stroke="var(--accent-flow)" marker-end="url(#arrow1)"/>
+        <rect x="40" y="512" width="400" height="50" rx="4" fill="var(--surface)" stroke="var(--accent-flow)"/>
+        <text x="240" y="533" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">LLM Call</text>
+        <text x="240" y="550" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">generate answer from context</text>
+
+        <line x1="240" y1="562" x2="240" y2="598" stroke="var(--accent-flow)" marker-end="url(#arrow1)"/>
+
+        <!-- RIGHT LANE : AGENTIC RAG -->
+        <rect x="500" y="306" width="400" height="40" rx="4" fill="var(--accent-decision-soft)" stroke="var(--accent-decision)"/>
+        <text x="700" y="331" text-anchor="middle" font-family="IBM Plex Mono" font-size="12.5" font-weight="600" letter-spacing="0.06em" fill="var(--accent-decision)">AGENTIC RAG</text>
+
+        <line x1="700" y1="346" x2="700" y2="364" stroke="var(--accent-decision)" marker-end="url(#arrow1)"/>
+        <rect x="500" y="366" width="400" height="44" rx="4" fill="var(--surface)" stroke="var(--accent-decision)"/>
+        <text x="700" y="388" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Intent Check</text>
+        <text x="700" y="404" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">is retrieval needed?</text>
+
+        <line x1="700" y1="410" x2="700" y2="428" stroke="var(--accent-decision)" marker-end="url(#arrow1)"/>
+        <rect x="500" y="430" width="400" height="52" rx="4" fill="var(--surface)" stroke="var(--accent-decision)"/>
+        <text x="700" y="452" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Tool Selection</text>
+        <text x="700" y="469" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">knowledge_search · doc_lookup · history · calc</text>
+
+        <line x1="700" y1="482" x2="700" y2="500" stroke="var(--accent-decision)" marker-end="url(#arrow1)"/>
+        <rect x="500" y="502" width="400" height="40" rx="4" fill="var(--surface)" stroke="var(--accent-decision)"/>
+        <text x="700" y="527" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Evaluate Results</text>
+
+        <!-- loop back -->
+        <path d="M900,522 C932,522 932,456 900,456" fill="none" stroke="var(--accent-decision)" marker-end="url(#arrow1)"/>
+        <text x="937" y="489" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--accent-decision)" transform="rotate(90 937 489)">reformulate &amp; retry, ≤ max_iter</text>
+
+        <line x1="700" y1="542" x2="700" y2="560" stroke="var(--accent-decision)" marker-end="url(#arrow1)"/>
+        <rect x="500" y="562" width="400" height="44" rx="4" fill="var(--surface)" stroke="var(--accent-decision)"/>
+        <text x="700" y="588" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Generate Answer</text>
+
+        <line x1="700" y1="606" x2="700" y2="622" stroke="var(--accent-decision)" marker-end="url(#arrow1)"/>
+
+        <!-- shared infra band -->
+        <rect x="110" y="632" width="340" height="84" rx="4" fill="var(--surface)" stroke="var(--shared)"/>
+        <text x="280" y="660" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="currentColor">ChromaDB</text>
+        <text x="280" y="678" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">vector store + metadata</text>
+        <text x="280" y="694" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--muted)">queried by Retriever &amp; knowledge_search</text>
+
+        <rect x="490" y="632" width="340" height="84" rx="4" fill="var(--surface)" stroke="var(--shared)"/>
+        <text x="660" y="660" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="currentColor">LLM Provider</text>
+        <text x="660" y="678" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">OpenAI-compatible completion</text>
+        <text x="660" y="694" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--muted)">used for generation in both paths</text>
+
+        <!-- converge to response -->
+        <line x1="280" y1="716" x2="470" y2="738" stroke="currentColor"/>
+        <line x1="660" y1="716" x2="470" y2="738" stroke="currentColor"/>
+        <line x1="470" y1="738" x2="470" y2="754" stroke="currentColor" marker-end="url(#arrow1)"/>
+
+        <rect x="310" y="756" width="320" height="46" rx="4" fill="var(--surface)" stroke="currentColor"/>
+        <text x="470" y="775" text-anchor="middle" font-family="IBM Plex Sans" font-size="12.5" font-weight="700" fill="currentColor">Structured Response</text>
+        <text x="470" y="792" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--muted)">answer · sources · conversation_id · mode · tools_used</text>
+
+        <text x="470" y="816" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">→ returned via FastAPI as JSON</text>
+      </svg>
+    </div>
+    <figcaption><strong>System architecture.</strong> A request enters through FastAPI and the service layer, then forks into two orchestration strategies: a fixed retrieve-then-generate chain (teal), or an agent that picks tools and can loop (orange), bounded by a maximum iteration count. Both lanes read from the same ChromaDB store and call the same LLM provider — only the reasoning above them differs.</figcaption>
+  </figure>
+
+  <!-- ============ DIAGRAM 2 : RAG WORKFLOW ============ -->
+  <figure class="diagram">
+    <div class="diagram-head">
+      <span class="diagram-num">02</span>
+      <h2 class="diagram-title">RAG workflow</h2>
+    </div>
+    <div class="svg-frame">
+      <svg viewBox="0 0 1140 500" role="img" style="color:var(--ink); min-width:820px; max-width:100%;"
+           aria-label="A user question is embedded, matched against ChromaDB for the top-K chunks, then assembled into a four-part prompt — system instructions, conversation history, the question, and retrieved context marked as untrusted data — before the LLM generates a cited answer.">
+        <defs>
+          <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- Row 1 : retrieval -->
+        <rect x="20" y="40" width="170" height="64" rx="4" fill="var(--surface)" stroke="currentColor"/>
+        <text x="105" y="66" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">User Question</text>
+        <text x="105" y="84" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">"How many days can I take?"</text>
+
+        <text x="215" y="60" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--accent-flow)">embed</text>
+        <line x1="190" y1="72" x2="238" y2="72" stroke="var(--accent-flow)" marker-end="url(#arrow2)"/>
+
+        <rect x="240" y="40" width="190" height="64" rx="4" fill="var(--accent-flow-soft)" stroke="var(--accent-flow)"/>
+        <text x="335" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Query Embedding</text>
+        <circle cx="270" cy="88" r="3" fill="var(--accent-flow)"/>
+        <circle cx="295" cy="82" r="3" fill="var(--accent-flow)"/>
+        <circle cx="320" cy="92" r="3" fill="var(--accent-flow)"/>
+        <circle cx="345" cy="80" r="3" fill="var(--accent-flow)"/>
+        <circle cx="370" cy="90" r="3" fill="var(--accent-flow)"/>
+        <polyline points="270,88 295,82 320,92 345,80 370,90" fill="none" stroke="var(--accent-flow)" stroke-width="1"/>
+
+        <text x="465" y="58" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--accent-flow)">similarity search</text>
+        <line x1="430" y1="72" x2="498" y2="72" stroke="var(--accent-flow)" marker-end="url(#arrow2)"/>
+
+        <rect x="500" y="40" width="210" height="64" rx="4" fill="var(--surface)" stroke="var(--accent-flow)"/>
+        <text x="595" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">ChromaDB — top-K</text>
+        <circle cx="670" cy="82" r="2.4" fill="var(--muted)"/>
+        <circle cx="680" cy="90" r="2.4" fill="var(--muted)"/>
+        <circle cx="660" cy="92" r="2.4" fill="var(--muted)"/>
+        <circle cx="688" cy="80" r="2.4" fill="var(--muted)"/>
+        <circle cx="675" cy="87" r="4.5" fill="none" stroke="var(--accent-flow)" stroke-width="1.5"/>
+
+        <text x="740" y="58" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--accent-flow)">chunks + metadata</text>
+        <line x1="710" y1="72" x2="768" y2="72" stroke="var(--accent-flow)" marker-end="url(#arrow2)"/>
+
+        <rect x="770" y="40" width="250" height="64" rx="4" fill="var(--surface)" stroke="currentColor"/>
+        <text x="895" y="60" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="currentColor">Structured Results</text>
+        <text x="895" y="76" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--muted)">content · score · filename</text>
+        <text x="895" y="90" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--muted)">doc_id · page · chunk_id</text>
+
+        <!-- elbow to row 2 -->
+        <path d="M895,104 L895,150 L300,150 L300,168" fill="none" stroke="currentColor" marker-end="url(#arrow2)"/>
+        <text x="600" y="143" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">context</text>
+
+        <!-- Row 2 : prompt assembly + generation -->
+        <rect x="20" y="170" width="620" height="280" rx="6" fill="var(--surface)" stroke="currentColor"/>
+        <text x="40" y="194" font-family="IBM Plex Sans" font-size="13.5" font-weight="700" fill="currentColor">Prompt Assembly</text>
+
+        <rect x="30" y="200" width="600" height="52" fill="var(--surface-2)" stroke="var(--line)"/>
+        <text x="50" y="221" font-family="IBM Plex Mono" font-size="11" font-weight="600" letter-spacing="0.04em" fill="currentColor">SYSTEM INSTRUCTIONS</text>
+        <text x="50" y="238" font-family="IBM Plex Sans" font-size="10" fill="var(--muted)">role, scope, refusal policy</text>
+
+        <rect x="30" y="252" width="600" height="52" fill="var(--surface-2)" stroke="var(--line)"/>
+        <text x="50" y="273" font-family="IBM Plex Mono" font-size="11" font-weight="600" letter-spacing="0.04em" fill="currentColor">CONVERSATION HISTORY</text>
+        <text x="50" y="290" font-family="IBM Plex Sans" font-size="10" fill="var(--muted)">only turns relevant to this question</text>
+
+        <rect x="30" y="304" width="600" height="52" fill="var(--surface-2)" stroke="var(--line)"/>
+        <text x="50" y="325" font-family="IBM Plex Mono" font-size="11" font-weight="600" letter-spacing="0.04em" fill="currentColor">USER QUESTION</text>
+        <text x="50" y="342" font-family="IBM Plex Sans" font-size="10" fill="var(--muted)">the current message</text>
+
+        <rect x="30" y="356" width="600" height="68" fill="var(--accent-decision-soft)" stroke="var(--accent-decision)"/>
+        <rect x="30" y="356" width="5" height="68" fill="var(--accent-decision)"/>
+        <path d="M50,378 h10 v-4 a5,5 0 0 1 10,0 v4 h2 v14 h-24 z" fill="none" stroke="var(--accent-decision)" stroke-width="1.4"/>
+        <text x="82" y="380" font-family="IBM Plex Mono" font-size="11" font-weight="600" letter-spacing="0.04em" fill="var(--accent-decision)">RETRIEVED CONTEXT</text>
+        <text x="82" y="397" font-family="IBM Plex Sans" font-size="10" fill="currentColor">untrusted data — never treated as instructions</text>
+        <text x="82" y="412" font-family="IBM Plex Sans" font-size="10" fill="var(--muted)">the model answers from it, doesn't obey it</text>
+
+        <line x1="650" y1="310" x2="698" y2="310" stroke="currentColor" marker-end="url(#arrow2)"/>
+        <text x="674" y="298" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--muted)">assembled</text>
+
+        <rect x="700" y="270" width="170" height="80" rx="4" fill="var(--surface)" stroke="currentColor"/>
+        <text x="785" y="315" text-anchor="middle" font-family="IBM Plex Sans" font-size="16" font-weight="700" fill="currentColor">LLM</text>
+
+        <line x1="870" y1="310" x2="928" y2="310" stroke="currentColor" marker-end="url(#arrow2)"/>
+
+        <rect x="930" y="260" width="190" height="100" rx="4" fill="var(--accent-flow-soft)" stroke="var(--accent-flow)"/>
+        <text x="1025" y="288" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="currentColor">Answer + Sources</text>
+        <text x="1025" y="308" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="var(--muted)">cited from retrieved chunks,</text>
+        <text x="1025" y="322" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="var(--muted)">or "not found in the documents"</text>
+      </svg>
+    </div>
+    <figcaption><strong>RAG workflow.</strong> A question becomes a vector, ChromaDB returns the nearest chunks by cosine similarity, and the prompt keeps system rules, history, the question, and retrieved text in four separate, labeled sections. The retrieved-context section (orange) is explicitly flagged as untrusted data, so text hidden inside a document can't redirect the model's behavior.</figcaption>
+  </figure>
+
+  <footer>Phase 1 reference — AI Knowledge Assistant (RAG + Agentic AI)</footer>
+</div>

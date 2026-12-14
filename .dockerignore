@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.gitignore
+.env
+data/
+tests/
+*.md
+ai_knowledge_assistant_blueprint.html
