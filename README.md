@@ -1,4 +1,45 @@
-# AI Knowledge Assistant
+<div align="center">
+
+# 🧠 AI Knowledge Assistant
+
+**Chat with your own documents: RAG and Agentic AI side by side, with cited answers.**
+
+Upload PDFs, Word files, text or Markdown, then ask questions in plain language.
+Every answer shows exactly which document and page it came from.
+
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-0.3-1C3C3C?logo=langchain&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/Vector_DB-ChromaDB-FF6F61)
+![Gemini](https://img.shields.io/badge/LLM-Google_Gemini-8E75B2?logo=googlegemini&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+[![Tests](https://github.com/roshinireddy454/AI-Knowledge-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/roshinireddy454/AI-Knowledge-Assistant/actions/workflows/tests.yml)
+![Coverage](https://img.shields.io/badge/coverage-98%25-brightgreen)
+
+</div>
+
+---
+
+## 📑 Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [RAG Pipeline](#rag-pipeline)
+- [Agentic Workflow](#agentic-workflow)
+- [Document Ingestion](#document-ingestion)
+- [API Endpoints](#api-endpoints)
+- [Installation](#installation)
+- [Environment Variables](#environment-variables)
+- [Running the Application](#running-the-application)
+- [Example API Requests](#example-api-requests)
+- [Testing](#testing)
+- [Limitations](#limitations)
+- [Future Improvements](#future-improvements)
+
+---
 
 A production-style backend that answers questions over your own documents, built to demonstrate practical, end-to-end understanding of **RAG**, **Agentic AI**, **LangChain**, **vector databases**, and **API design** — not just wired-together library calls.
 
@@ -20,8 +61,12 @@ Both modes share the same document store, retrieval pipeline, and conversation m
 - A real tool-calling agent (not a disguised single LLM call): knowledge search, document lookup, conversation-history recall, and a sandboxed calculator
 - Prompt-injection–aware prompt design: retrieved document text is explicitly framed as untrusted data, never as instructions
 - Centralized error handling — no internal exception or stack trace is ever returned to a client
-- A minimal built-in web UI (upload, chat, mode toggle, sources, tool badges) — no separate frontend project needed
-- 55 automated tests, 97% coverage, and **zero tests require a live API key or network call**
+- A built-in web UI (upload, chat, mode toggle, sources, tool badges, conversation sidebar, thumbs up/down) — no separate frontend project needed
+- **Conversation history API**: list, reopen and delete past conversations, each titled automatically from its first question
+- **Answer feedback**: thumbs up/down (with an optional comment) on any answer, saved to a persistent JSONL file for later review
+- **Per-IP rate limiting** on chat and upload endpoints (via `slowapi`), configurable from `.env`
+- 71 automated tests, 98% coverage, and **zero tests require a live API key or network call**
+- **Continuous integration**: GitHub Actions runs the full test suite with coverage on every push and pull request to `main`
 
 ## Architecture
 
@@ -29,10 +74,10 @@ Both modes share the same document store, retrieval pipeline, and conversation m
 User
   │
   ▼
-FastAPI REST API  (routes: documents, chat, agent, health)
+FastAPI REST API  (routes: documents, chat, agent, conversations, feedback, health)
   │
   ▼
-Service Layer  (document/ingestion, retrieval, chat, memory)
+Service Layer  (ingestion, retrieval, chat, memory, feedback)
   │
   ▼
 AI Orchestration
@@ -67,6 +112,9 @@ A full drawn version of both diagrams (system architecture + the RAG workflow, i
 | Vector store | ChromaDB | Embedded, persistent, zero external infra |
 | LLM + embeddings | Google Gemini (`gemini-3.6-flash`, `gemini-embedding-001`) | Generous free tier, one provider for both |
 | Config | Pydantic Settings + `.env` | No hardcoded secrets, one source of truth |
+| Rate limiting | slowapi | Per-IP limits on the expensive endpoints |
+| CI | GitHub Actions | Tests and coverage on every push and pull request |
+| Deployment | Docker + Docker Compose | One-command run with persistent data |
 | Testing | pytest, pytest-cov, httpx, reportlab (test fixtures only) | Fast, fully offline test suite |
 
 Every provider-specific piece (the LLM, the embedding model, the conversation-memory backend) sits behind a one-function or one-class abstraction, specifically so any of them can be swapped without touching the rest of the app — see `app/rag/llm.py`, `app/rag/embeddings.py`, and `app/services/memory_service.py`.
@@ -78,17 +126,18 @@ app/
 ├── main.py                 FastAPI app, routers, centralized exception handlers
 ├── api/
 │   ├── dependencies.py     Singleton providers (vector store, embedder, LLM)
-│   └── routes/             health.py, documents.py, chat.py
-├── core/                   config.py, exceptions.py, logging.py
+│   └── routes/             health.py, documents.py, chat.py, conversations.py, feedback.py
+├── core/                   config.py, exceptions.py, logging.py, rate_limit.py
 ├── models/                 requests.py, responses.py, domain.py
-├── services/               ingestion_service, retrieval_service, chat_service, memory_service
-├── rag/                    loaders, chunker, embeddings, vector_store, retriever, prompts, llm
+├── services/               ingestion_service, retrieval_service, chat_service, memory_service, feedback_service
+├── rag/                    loaders, chunker, embeddings, vector_store, prompts, llm
 ├── agents/                 agent.py (the loop), tools.py, prompts.py
 └── utils/                  file_utils.py, text_utils.py
 
 static/index.html           The built-in frontend (vanilla HTML/CSS/JS, no build step)
 data/                       documents/ (originals) and chroma/ (vector store), gitignored
-tests/                      55 tests, one file per module
+tests/                      71 tests, one file per module
+.github/workflows/tests.yml CI: runs the test suite on every push and pull request
 ```
 
 ## RAG Pipeline
@@ -149,17 +198,28 @@ Every chunk carries `document_id`, `filename`, `file_type`, `chunk_id`, `page_nu
 | `DELETE` | `/documents/{document_id}` | Remove a document and all its chunks |
 | `POST` | `/chat` | Normal RAG |
 | `POST` | `/agent/chat` | Agentic RAG |
+| `GET` | `/conversations` | List conversations (newest first) with auto-generated titles |
+| `GET` | `/conversations/{conversation_id}` | Get a conversation's messages |
+| `DELETE` | `/conversations/{conversation_id}` | Delete a conversation |
+| `POST` | `/feedback` | Rate an answer `up` or `down`, with an optional comment |
+| `GET` | `/feedback` | List all saved feedback |
+
+`/chat`, `/agent/chat` and `/documents/upload` are rate-limited per client IP (defaults: 20 chats and 10 uploads per minute).
 
 Interactive API docs are auto-generated at `/docs` (Swagger UI) whenever the server is running.
 
 ## Installation
 
 ```bash
-git clone <this-repo>
-cd ai-knowledge-assistant
+git clone https://github.com/roshinireddy454/AI-Knowledge-Assistant.git
+cd AI-Knowledge-Assistant
 python -m venv .venv
+
+source .venv/bin/activate         # macOS / Linux
 .venv\Scripts\Activate.ps1        # Windows PowerShell
+
 pip install -r requirements.txt
+cp .env.example .env              # then add your GOOGLE_API_KEY
 ```
 
 ## Environment Variables
@@ -183,6 +243,11 @@ MAX_AGENT_ITERATIONS=4
 MAX_UPLOAD_SIZE_MB=20
 ALLOWED_FILE_TYPES=pdf,txt,docx,md
 DOCUMENTS_DIRECTORY=./data/documents
+
+FEEDBACK_FILE=./data/feedback.jsonl
+
+RATE_LIMIT_CHAT=20/minute
+RATE_LIMIT_UPLOAD=10/minute
 ```
 
 `.env` is never committed. Available model names can change — if a model returns a `404 NOT_FOUND`, list what your key actually has access to:
@@ -248,6 +313,14 @@ Response shape:
 }
 ```
 
+Rate an answer:
+
+```bash
+curl -X POST http://127.0.0.1:8000/feedback \
+  -H "Content-Type: application/json" \
+  -d '{"conversation_id": "abc123", "question": "How many days of leave do I get?", "answer": "...", "rating": "up", "mode": "rag"}'
+```
+
 ## Example Questions
 
 - "What does this document say about the refund policy?"
@@ -263,7 +336,7 @@ pytest -v
 pytest --cov=app --cov-report=term-missing
 ```
 
-55 tests, 97% coverage, **no test calls a real LLM or embeddings API** — every external dependency (Gemini, ChromaDB where relevant, the memory store) is injected as a fake or a real-but-local instance. This was a deliberate constraint throughout, not an afterthought: chat/agent logic is tested with scripted fake LLMs, PDF/DOCX ingestion is tested against files generated on the fly (`reportlab`, `python-docx`), and the one test that intentionally raises a real, unexpected exception exists specifically to prove the API never leaks internal error details to a client.
+71 tests, 98% coverage, **no test calls a real LLM or embeddings API** — every external dependency (Gemini, ChromaDB where relevant, the memory store) is injected as a fake or a real-but-local instance. This was a deliberate constraint throughout, not an afterthought: chat/agent logic is tested with scripted fake LLMs, PDF/DOCX ingestion is tested against files generated on the fly (`reportlab`, `python-docx`), and the one test that intentionally raises a real, unexpected exception exists specifically to prove the API never leaks internal error details to a client.
 
 ## Limitations
 
@@ -285,3 +358,11 @@ pytest --cov=app --cov-report=term-missing
 ## Technical Concepts Demonstrated
 
 RAG pipeline design and failure modes · embeddings and cosine similarity · chunking strategy trade-offs · ChromaDB as a vector-store abstraction · LangChain tool/agent architecture (`bind_tools`, `StructuredTool`) · agentic vs. fixed-chain RAG and when to use each · tool-calling design (schemas, descriptions, sandboxed execution, graceful failure) · iteration-bounded agent loops · conversation memory with a swappable backend · prompt design for grounding and prompt-injection resistance · FastAPI service-layer architecture · centralized error handling with no internal leakage · dependency-injection for fully offline, network-free testing · configuration management via environment variables · Docker packaging.
+
+---
+
+<div align="center">
+
+Made with ❤️ by [@roshinireddy454](https://github.com/roshinireddy454)
+
+</div>
